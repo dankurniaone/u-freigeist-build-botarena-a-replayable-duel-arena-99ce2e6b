@@ -1,40 +1,62 @@
-// BotArena entry point (Node 22, standard library only).
-// Copies game/ and screenshots/ next to this file into the output
-// directory and writes dossier.json with the vendored make.fun library,
-// unchanged. Outside the grader, point MAKEFUN_OUTPUT_DIR at a folder:
+// BotArena entry program for make.fun (Node 22+, standard library only).
+//
+// What it does, in order:
+//   1. Checks the entry is complete: game/index.html plus 3 or 4
+//      screenshots. A plain message here beats a dossier refusal later.
+//   2. Clears the contents of the output directory. The directory
+//      itself stays in place; only what is inside it is removed.
+//   3. Copies game/ and screenshots/ into the output directory.
+//   4. Writes dossier.json with the vendored make.fun library in
+//      vendor/makefun-game.ts, used unchanged.
+//
+// The grader sets the output location. Locally, point it somewhere:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-// Serve the app itself with: node serve.ts
+// To play the game itself instead: node serve.ts
 
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const entryDir = fileURLToPath(new URL('.', import.meta.url));
+const outputDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
-// Preflight: fail with a plain message here rather than a dossier refusal
-// later. The gate wants game/index.html and 3 or 4 screenshots.
-if (!existsSync(join(here, 'game', 'index.html'))) {
-  console.error('main.ts: game/index.html is missing');
-  process.exit(1);
-}
-const shotCount = existsSync(join(here, 'screenshots'))
-  ? readdirSync(join(here, 'screenshots')).filter((n) => !n.startsWith('.')).length
-  : 0;
-if (shotCount < 3 || shotCount > 4) {
-  console.error(`main.ts: screenshots/ holds ${shotCount} files, the gate wants 3 or 4`);
+function fail(message: string): never {
+  console.error(`main.ts: ${message}`);
   process.exit(1);
 }
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// Refuse output locations that would clear the entry itself or worse.
+// The output directory may sit inside the entry (local runs use ./out),
+// but it must never be the entry, an ancestor of it, or the root.
+const entryPath = resolve(entryDir);
+if (outputDir === sep || outputDir === entryPath || entryPath.startsWith(outputDir + sep)) {
+  fail(`refusing to clear ${outputDir}: it contains this entry`);
 }
 
-// Caps the gate scorer applies, so a local run refuses what it would refuse.
+if (!existsSync(join(entryDir, 'game', 'index.html'))) {
+  fail('game/index.html is missing');
+}
+const screenshotNames = existsSync(join(entryDir, 'screenshots'))
+  ? readdirSync(join(entryDir, 'screenshots')).filter((name) => !name.startsWith('.'))
+  : [];
+if (screenshotNames.length < 3 || screenshotNames.length > 4) {
+  fail(`screenshots/ holds ${screenshotNames.length} files, the gate wants 3 or 4`);
+}
+
+// Clear contents only. Removing the output directory itself would break
+// a grader that mounted or pre-created it.
+mkdirSync(outputDir, { recursive: true });
+for (const name of readdirSync(outputDir)) {
+  rmSync(join(outputDir, name), { recursive: true, force: true });
+}
+
+cpSync(join(entryDir, 'game'), join(outputDir, 'game'), { recursive: true });
+mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
+cpSync(join(entryDir, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
+
+// The same caps the gate scorer applies, so a local run refuses what
+// the gate would refuse.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -44,7 +66,10 @@ const caps: DossierCaps = {
 };
 
 try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  writeFileSync(join(outputDir, 'dossier.json'), buildDossier(outputDir, caps));
+  console.log(
+    `main.ts: wrote game/, ${screenshotNames.length} screenshots and dossier.json to ${outputDir}`,
+  );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(`main.ts: no dossier.json written: ${err.message}`);
