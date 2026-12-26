@@ -24,11 +24,11 @@ Replay opens a duel from its seed. Seed and log hash sit in large type, the why 
 
 Leaderboard runs a round-robin of the six built-in bots, 8 seeds per pair, 120 duels in total. Every duel already plays both seat orders. A win is worth 3 league points, a draw 1. The table shows played, won, drawn, lost, points, average score and win rate, with a head-to-head grid next to it. Change the league seed and the table recomputes.
 
-Compare runs Taktik v1 and v2 against the same three opponents on the same 8 seeds each. It shows both totals, the delta, how many of the 1,440 orders changed winner or profit, per-opponent bars drawn from zero, and the orders with the biggest swing. On the built-in seeds v2 scores 1,415 to v1's 1,320.
+Compare runs Taktik v1 and v2 against the same three opponents on the same 8 seeds each. It shows both totals, the delta, how many of the 1,440 orders changed winner or profit, per-opponent bars drawn from zero, and the orders with the biggest swing. On the built-in seeds v2 scores 1,409 to v1's 1,319.
 
 Developer explains the bot interface, builds a simple bot from a name, a margin rate and a minimum headroom, and exports or imports a full duel log as JSON.
 
-The built-in bots price the same trade-off six ways. Taktik adapts its margin per capacity unit to how much capacity it holds against the orders left. Kalkül uses a fixed rate card and passes orders that cannot pay it. Marge only takes rich orders and prices them dear. Abwart waits for rich orders too, then wakes up late if capacity would otherwise go to waste. Sprint bids about 1 point of margin per unit and wins early and often, then runs dry. Zufall-fix bids a seeded random rate, so its duels still replay exactly.
+The built-in bots price the same trade-off six ways. Taktik adapts its margin per capacity unit to how much capacity it holds against the orders left. Kalkül prices from a rate card that charges more as its capacity gets scarce, passes dud orders, and keeps a reserve for the late orders instead of burning out early. Marge only takes rich orders and prices them dear. Abwart waits for rich orders too, then wakes up late if capacity would otherwise go to waste. Sprint bids about 1 point of margin per unit and wins early and often, then runs dry. Zufall-fix bids a seeded random rate, so its duels still replay exactly.
 
 ## Bot interface
 

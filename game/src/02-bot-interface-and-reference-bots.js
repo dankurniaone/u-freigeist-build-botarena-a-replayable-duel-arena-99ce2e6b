@@ -48,14 +48,33 @@ export const REFERENCE_BOTS = [
   }),
   defineBot({
     id: 'kalkul', name: 'Kalkül', version: 'v1', color: '#a78bfa',
-    blurb: 'Pricing model: a fixed rate card of 1.1 margin per capacity unit. Orders that cannot pay the rate get passed.',
+    blurb: 'Pricing model: a rate card that charges more as capacity gets scarce, passes dud orders, and keeps a reserve for the tail.',
     bid(state) {
       const headroom = state.ceiling - state.cost;
-      if (state.myCapacity < state.size) return null;
-      // Fixed rate card: 1.1 margin per capacity unit, no exceptions.
-      // Orders that cannot pay the rate are passed, even late.
-      const margin = Math.max(1, Math.round(1.1 * state.size));
-      if (margin > headroom) return null;
+      if (state.myCapacity < state.size || headroom < 1) return null;
+      const ordersLeft = state.ordersLeft + 1;
+      // Capacity is the real budget: 24 units for 30 orders. The old
+      // flat 1.1 rate won the early orders keenly, hit capacity 0
+      // around order 16, and passed the rest of the leg. Now the card
+      // prices scarcity instead. Dud orders (headroom under 1 per
+      // capacity unit) are passed while there is still a tail to
+      // save for, and spending into the reserve takes a rich order.
+      if (headroom < state.size && ordersLeft > 6) return null;
+      const stranded = ordersLeft <= 8 && state.myCapacity >= ordersLeft;
+      const reserve = ordersLeft > 10 ? 6 : ordersLeft > 5 ? 3 : 0;
+      if (!stranded && state.myCapacity - state.size < reserve && headroom < state.size * 1.8) return null;
+      // Rate card by capacity pace: keen while capacity is plentiful,
+      // dearer as it thins out, cheapest of all when capacity would
+      // otherwise be stranded unused at the end of the leg.
+      const pace = state.myCapacity / ordersLeft;
+      const rate = stranded ? 0.6 : pace < 0.55 ? 1.35 : pace < 0.75 ? 1.1 : 0.9;
+      let margin = Math.max(1, Math.round(rate * state.size));
+      if (margin > headroom) {
+        // Late and holding more capacity than orders: take the whole
+        // headroom rather than let the capacity expire worthless.
+        if (ordersLeft <= 5 && state.myCapacity > ordersLeft) margin = headroom;
+        else return null;
+      }
       return state.cost + margin;
     },
   }),

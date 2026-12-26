@@ -10,7 +10,7 @@ import { exportDuelLogJson, importDuelLogJson } from './04-duel-log-export-impor
 const params = new URLSearchParams(location.search);
 const state = {
   screen: params.get('shot') || params.get('screen') || 'arena',
-  seed: params.get('seed') || 'arena-611',
+  seed: params.get('seed') || 'arena-510',
   botAId: params.get('a') || 'taktik',
   botBId: params.get('b') || 'kalkul',
   step: clampStep(Number(params.get('step') ?? 18)),
@@ -201,7 +201,7 @@ function renderArena() {
   $('#head-chip').innerHTML = `seed <b class="mono">${esc(log.seed)}</b> · log hash <b class="mono">${log.hash}</b>`;
   $('#sel-a').onchange = (e) => { state.botAId = e.target.value; state.step = 0; renderAll(); };
   $('#sel-b').onchange = (e) => { state.botBId = e.target.value; state.step = 0; renderAll(); };
-  $('#btn-new').onclick = () => { state.seed = $('#seed-input').value.trim() || 'arena-611'; state.step = 0; state.importedLog = null; renderAll(); };
+  $('#btn-new').onclick = () => { state.seed = $('#seed-input').value.trim() || 'arena-510'; state.step = 0; state.importedLog = null; renderAll(); };
   $('#btn-prev').onclick = () => setStep(state.step - 1);
   $('#btn-next').onclick = () => setStep(state.step + 1);
   $('#btn-play').onclick = togglePlay;
@@ -303,7 +303,7 @@ function renderReplay() {
       </div>
     </div>`;
   $('#btn-open-seed').onclick = () => {
-    state.seed = $('#replay-seed').value.trim() || 'arena-611';
+    state.seed = $('#replay-seed').value.trim() || 'arena-510';
     state.importedLog = null; state.step = 0; renderAll();
   };
   $('#btn-replay-prev').onclick = () => setStep(step - 1);
@@ -359,9 +359,9 @@ function renderLeaderboard() {
         <h3 class="card-title">Head-to-head (row bot W-D-L vs column, 8 duels)</h3>
         <table><thead><tr><th></th>${heatHead}</tr></thead><tbody>${heatRows}</tbody></table>
         <div class="heat-note"><b>${esc(top.name)}</b> tops the league on points; points reward winning duels,
-          avg score rewards scoring. <b>${esc(bottom.name)}</b> still wins ${bottom.won} of ${bottom.played}:
-          thin volume takes early orders, then capacity runs dry and dearer bots collect the tail.
-          Change the league seed and the whole table recomputes from the engine.</div>
+          avg score rewards scoring, so a bot can outscore the leader and still trail it.
+          <b>${esc(bottom.name)}</b> still wins ${bottom.won} of ${bottom.played}: every pricing idea here
+          takes some seeds. Change the league seed and the whole table recomputes from the engine.</div>
         <div class="builder-row">
           <label class="ctl">LEAGUE SEED<input type="text" id="league-seed" value="${esc(state.leagueSeed)}" size="13"></label>
           <button class="btn primary" id="btn-league">Re-run league</button>
